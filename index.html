@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>JANコード読み取り（画像アップロード）</title>
+
+  <!-- QuaggaJS（CDN） -->
+  <script src="https://unpkg.com/@ericblade/quagga2/dist/quagga.js"></script>
+
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+    }
+    input, button {
+      font-size: 16px;
+      margin-top: 10px;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<h2>JANコード読み取り（画像ファイル）</h2>
+
+<p>バーコード画像を選択してください（JAN / ISBN 978）</p>
+
+<input type="file" id="fileInput" accept="image/*">
+
+<div id="result"></div>
+
+<script>
+const fileInput = document.getElementById("fileInput");
+const resultDiv = document.getElementById("result");
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  Quagga.decodeSingle({
+    src: URL.createObjectURL(file),
+    numOfWorkers: 0,
+    inputStream: {
+      size: 800
+    },
+    decoder: {
+      readers: [
+        "ean_reader"   // JAN / ISBN
+      ]
+    }
+  }, function(result) {
+    if (result && result.codeResult) {
+      const code = result.codeResult.code;
+
+      if (/^978\d{10}$/.test(code)) {
+        resultDiv.innerHTML = `
+          読み取り成功：<br>
+          <input type="text" value="${code}" id="jan" readonly>
+          <br><br>
+          <button onclick="copy()">コピー（Ctrl+V）</button>
+        `;
+      } else {
+        resultDiv.textContent = "JANコードは検出されましたが、978から始まるISBNではありません。";
+      }
+    } else {
+      resultDiv.textContent = "バーコードを読み取れませんでした。";
+    }
+  });
+});
+
+function copy() {
+  const input = document.getElementById("jan");
+  input.select();
+  document.execCommand("copy");
+  alert("コピーしました。Ctrl+Vで貼り付けできます。");
+}
+</script>
+
+</body>
+</html>
